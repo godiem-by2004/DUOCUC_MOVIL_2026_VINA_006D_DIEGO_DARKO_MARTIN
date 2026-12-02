@@ -12,7 +12,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Pruebas de la lógica de estado (IE 2.2.2): formulario y dashboard. */
 class EstadoUiTest {
 
     private fun formularioCompleto() = FormularioUiState(
@@ -31,14 +30,14 @@ class EstadoUiTest {
     @Test fun formulario_inicial_no_es_valido_pero_tampoco_muestra_errores() {
         val s = FormularioUiState()
         assertFalse(s.formularioCompletoValido)
-        assertTrue(s.valPh.esValido)          // aún no tocado -> sin error visible
+        assertTrue(s.valPh.esValido)      
         assertTrue(s.valCuartel.esValido)
     }
 
     @Test fun error_aparece_solo_en_el_campo_tocado() {
         val s = FormularioUiState(ph = "abc", camposTocados = setOf(Campo.PH))
         assertFalse(s.valPh.esValido)
-        assertTrue(s.valEc.esValido)          // EC vacío pero no tocado
+        assertTrue(s.valEc.esValido)         
     }
 
     @Test fun intentar_guardar_muestra_todos_los_errores() {
@@ -60,7 +59,7 @@ class EstadoUiTest {
 
     @Test fun ultimo_registro_no_mezcla_datos_de_otro_predio() {
         val ui = AgroDashboardUiState(
-            predioSeleccionado = CatalogoAgronomico.prediosDisponibles.first(), // San Isidro
+            predioSeleccionado = CatalogoAgronomico.prediosDisponibles.first(), 
             registros = listOf(registro("Fundo Las Palmas"))
         )
         assertNull(ui.ultimoRegistroPredio)
@@ -72,9 +71,9 @@ class EstadoUiTest {
         val san = CatalogoAgronomico.prediosDisponibles.first()
         val ui = AgroDashboardUiState(predioSeleccionado = san, registros = listOf(registro(san.nombre)))
         val n = ui.balancesNutricionales.first { it.simbolo == "N" }
-        assertEquals(0.0, n.diferenciaPorcentaje, 0.0001)      // 120 real vs 120 requerido
+        assertEquals(0.0, n.diferenciaPorcentaje, 0.0001)      
         val k = ui.balancesNutricionales.first { it.simbolo == "K" }
-        assertEquals(0.0, k.diferenciaPorcentaje, 0.0001)      // 180 vs 180
+        assertEquals(0.0, k.diferenciaPorcentaje, 0.0001)     
         assertFalse(n.requiereAjuste)
     }
 
@@ -101,7 +100,7 @@ class EstadoUiTest {
     }
 
     @Test fun requerimiento_de_fertirriego_usa_el_cultivo_de_la_ultima_muestra() {
-        val san = CatalogoAgronomico.prediosDisponibles.first() // catálogo: Palto Hass
+        val san = CatalogoAgronomico.prediosDisponibles.first() 
         val tomate = registro(san.nombre).copy(cultivo = "Tomate Indeterminado", etapa = "Maduración")
         val ui = AgroDashboardUiState(predioSeleccionado = san, registros = listOf(tomate))
         assertEquals("Tomate Indeterminado", ui.requerimientoActual.cultivo)
