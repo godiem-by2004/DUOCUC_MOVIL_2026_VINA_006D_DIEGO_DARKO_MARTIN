@@ -4,13 +4,6 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 
-/**
- * Convierte la marca de tiempo (epoch en milisegundos) guardada en Room a un texto legible.
- * Se guarda un Long y no un String para poder ordenar/filtrar por fecha y para que
- * "Hoy" / "Ayer" siempre sean correctos (antes quedaba escrito "Hoy" para siempre).
- *
- * Es Kotlin puro (sin Context) para poder probarlo con tests unitarios.
- */
 object FormatoFecha {
 
     fun relativa(
@@ -31,7 +24,7 @@ object FormatoFecha {
         }
     }
 
-    /** Días de calendario completos entre dos instantes (0 = mismo día, 1 = día anterior...). */
+
     internal fun diasEntre(millis: Long, ahora: Long, zona: TimeZone): Int {
         fun inicioDia(t: Long): Long = Calendar.getInstance(zona).apply {
             timeInMillis = t
