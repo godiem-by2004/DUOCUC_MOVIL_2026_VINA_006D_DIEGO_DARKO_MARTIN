@@ -12,7 +12,6 @@ import com.example.agrogestion.data.remote.toEntity
 import com.example.agrogestion.model.CatalogoAgronomico
 import com.example.agrogestion.model.PredioInfo
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 
 class AgronomicoRepository(
     private val dao: RegistroDao,
@@ -32,23 +31,24 @@ class AgronomicoRepository(
     suspend fun obtenerPrediosCatalogo(): Result<List<PredioInfo>> =
         runCatching {
             val response = catalogoApi.obtenerPredios()
-            response.map {
+            response.map { dto ->
+                val local = CatalogoAgronomico.prediosDisponibles.find { it.id == dto.id }
                 PredioInfo(
-                    id = it["id"] as String,
-                    nombre = it["nombre"] as String,
-                    ubicacion = it["ubicacion"] as String,
-                    cultivo = it["cultivo"] as String,
-                    superficieHa = (it["superficieHa"] as Double),
-                    latitudBase = -32.882, // Valores mockeados por defecto ya que no vienen del backend
-                    longitudBase = -71.248,
-                    cuartelPrincipal = "Cuartel Central",
-                    sistemaRiego = "Riego por Goteo (Autocompensado)",
-                    etapaActual = "Crecimiento",
-                    subEtapaDetalle = "Desarrollo",
-                    vigorEstado = "Estable",
-                    proximoFertirriegoHora = "06:00",
-                    proximoFertirriegoSector = "Sector 1",
-                    laminaRiegoM3Ha = 45.0
+                    id = dto.id,
+                    nombre = dto.nombre,
+                    ubicacion = dto.ubicacion,
+                    cultivo = dto.cultivo,
+                    superficieHa = dto.superficieHa,
+                    latitudBase = dto.latitud ?: local?.latitudBase ?: -32.882,
+                    longitudBase = dto.longitud ?: local?.longitudBase ?: -71.248,
+                    cuartelPrincipal = local?.cuartelPrincipal ?: "Cuartel Central",
+                    sistemaRiego = local?.sistemaRiego ?: "Riego por Goteo (Autocompensado)",
+                    etapaActual = local?.etapaActual ?: "Crecimiento",
+                    subEtapaDetalle = local?.subEtapaDetalle ?: "Desarrollo",
+                    vigorEstado = local?.vigorEstado ?: "Estable",
+                    proximoFertirriegoHora = local?.proximoFertirriegoHora ?: "06:00",
+                    proximoFertirriegoSector = local?.proximoFertirriegoSector ?: "Sector 1",
+                    laminaRiegoM3Ha = local?.laminaRiegoM3Ha ?: 45.0
                 )
             }
         }
@@ -56,7 +56,24 @@ class AgronomicoRepository(
     suspend fun refrescarDesdeServidor(): Boolean =
         runCatching {
             val remotos = api.obtenerRegistros()
-            remotos.forEach { dao.insertar(it.toEntity()) }
+            val locales = dao.obtenerAbsolutamenteTodos() // Para B2/B3/B4
+            
+            remotos.forEach { dto ->
+                // Fix B3: match either by remoteId or localId
+                val existente = locales.find { it.remoteId != null && it.remoteId == dto.id }
+                    ?: locales.find { it.id == dto.localId }
+                
+                // Si el local existe pero está pendiente de eliminar, no lo restauramos
+                if (existente?.pendienteEliminar == true) return@forEach
+                
+                dao.insertar(
+                    dto.toEntity().copy(
+                        id = existente?.id ?: 0L,
+                        fotoUri = existente?.fotoUri, // Fix B2: retain photo
+                        remoteId = dto.id
+                    )
+                )
+            }
             true
         }.getOrElse { false }
 
@@ -128,35 +145,60 @@ class AgronomicoRepository(
         val limpio = texto.trim()
         dao.actualizarObservaciones(id, limpio)
         runCatching {
-            val actual = dao.obtenerTodos().first().find { it.id == id } ?: return
+            val actual = dao.obtenerAbsolutamenteTodos().find { it.id == id } ?: return
             if (actual.remoteId != null) {
-                api.actualizarRegistro(actual.remoteId, actual.copy(observacionesFoliares = limpio).toDto())
+                val dto = actual.copy(observacionesFoliares = limpio).toDto()
+                api.actualizarRegistro(actual.remoteId, dto)
+                dao.marcarSincronizado(id, actual.remoteId) // Fix B5
             }
         }
     }
 
     suspend fun eliminarRegistro(id: Long) {
-        val actual = dao.obtenerTodos().first().find { it.id == id }
-        dao.eliminarPorId(id)
+        val actual = dao.obtenerAbsolutamenteTodos().find { it.id == id }
+        dao.marcarParaEliminar(id) // Fix B4: mark local instead of immediate hard delete
+
         if (actual?.remoteId != null) {
-            runCatching { api.eliminarRegistro(actual.remoteId) }
+            runCatching { 
+                api.eliminarRegistro(actual.remoteId) 
+                dao.eliminarDefinitivoPorId(id) // Fix B4: definitively delete if remote succeeds
+            }
+        } else {
+            // If it never had a remote ID, it's just local, delete directly
+            dao.eliminarDefinitivoPorId(id)
         }
     }
 
     suspend fun sincronizarPendientes(): Boolean {
-        val pendientes = dao.obtenerTodos().first().filter { !it.sincronizado }
-        if (pendientes.isEmpty()) return true
+        val todos = dao.obtenerAbsolutamenteTodos()
+        val paraEliminar = todos.filter { it.pendienteEliminar && it.remoteId != null }
+        val paraSync = todos.filter { !it.sincronizado && !it.pendienteEliminar }
         
-        return runCatching {
-            val response = api.sincronizarLote(pendientes.map { it.toDto() })
-            // Asumimos que la API nos devuelve la lista con los remoteIds
-            response.forEach { rem ->
-                if (rem.localId != null && rem.id != null) {
-                    dao.marcarSincronizado(rem.localId, rem.id)
+        var exitoAbsoluto = true
+
+        // Procesar eliminaciones
+        paraEliminar.forEach { reg ->
+            runCatching {
+                api.eliminarRegistro(reg.remoteId!!)
+                dao.eliminarDefinitivoPorId(reg.id)
+            }.onFailure { exitoAbsoluto = false }
+        }
+
+        if (paraSync.isNotEmpty()) {
+            runCatching {
+                val response = api.sincronizarLote(paraSync.map { it.toDto() })
+                response.forEach { rem ->
+                    if (rem.localId != null && rem.id != null) {
+                        dao.marcarSincronizado(rem.localId, rem.id)
+                    }
                 }
+            }.onFailure { 
+                exitoAbsoluto = false 
+                throw it 
             }
-            true
-        }.getOrElse { throw it } // Lanza el error para que el ViewModel lo atrape y muestre
+        }
+        
+        return exitoAbsoluto
     }
 
     private fun generarRecomendacion(

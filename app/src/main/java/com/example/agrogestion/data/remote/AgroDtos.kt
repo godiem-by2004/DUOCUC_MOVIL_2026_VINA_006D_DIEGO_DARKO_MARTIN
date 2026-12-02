@@ -87,3 +87,13 @@ data class ClimaActualDto(
     @SerializedName("wind_speed_10m") val vientoKmh: Double,
     val precipitation: Double
 )
+
+data class PredioDto(
+    val id: String,
+    val nombre: String,
+    val ubicacion: String,
+    val cultivo: String,
+    val superficieHa: Double,
+    val latitud: Double? = null,
+    val longitud: Double? = null
+)

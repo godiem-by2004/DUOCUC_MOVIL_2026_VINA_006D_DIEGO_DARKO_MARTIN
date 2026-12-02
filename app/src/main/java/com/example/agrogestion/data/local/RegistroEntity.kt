@@ -35,5 +35,6 @@ data class RegistroEntity(
     val recomendacion: String = "",
     /** Epoch en milisegundos (zona horaria del dispositivo al mostrarla). */
     val fechaMillis: Long,
-    val sincronizado: Boolean = false
+    val sincronizado: Boolean = false,
+    val pendienteEliminar: Boolean = false
 )

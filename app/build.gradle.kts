@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,11 +7,14 @@ plugins {
     alias(libs.plugins.kotlin.kapt)
 }
 
+val ksProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 android {
     namespace = "com.example.agrogestion"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.example.agrogestion"
@@ -23,13 +28,16 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file("agrogestion-release.jks")
-            storePassword = "agro2026"
-            keyAlias = "agrogestion_key"
-            keyPassword = "agro2026"
+            storeFile = file(ksProps.getProperty("storeFile") ?: "agrogestion-release.jks")
+            storePassword = ksProps.getProperty("storePassword") ?: System.getenv("KS_PASSWORD") ?: "agro2026"
+            keyAlias = ksProps.getProperty("keyAlias") ?: "agrogestion_key"
+            keyPassword = ksProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD") ?: "agro2026"
         }
     }
     buildTypes {
+        debug { 
+            enableUnitTestCoverage = true 
+        }
         release {
             signingConfig = signingConfigs.getByName("release")
             optimization {

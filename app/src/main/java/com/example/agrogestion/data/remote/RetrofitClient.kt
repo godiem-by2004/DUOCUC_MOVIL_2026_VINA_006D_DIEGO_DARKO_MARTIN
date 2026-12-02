@@ -30,7 +30,7 @@ interface AgroApiService {
 
 interface CatalogoApiService {
     @GET("api/catalogo/predios")
-    suspend fun obtenerPredios(): List<Map<String, Any>>
+    suspend fun obtenerPredios(): List<PredioDto>
 }
 
 interface ClimaApiService {
@@ -43,8 +43,8 @@ interface ClimaApiService {
 }
 
 object RetrofitClient {
-    private const val BASE_URL_BACKEND = "http://10.0.2.2:8081/"
-    private const val BASE_URL_CATALOGO = "http://10.0.2.2:8082/"
+    private const val BASE_URL_BACKEND = "http://127.0.0.1:8081/"
+    private const val BASE_URL_CATALOGO = "http://127.0.0.1:8082/"
     private const val BASE_URL_CLIMA = "https://api.open-meteo.com/"
 
     private val okHttpClient: OkHttpClient by lazy {

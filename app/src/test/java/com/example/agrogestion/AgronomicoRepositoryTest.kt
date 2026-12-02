@@ -104,19 +104,24 @@ class AgronomicoRepositoryTest {
 
     @Test
     fun `sincronizarPendientes envia lote y marca sincronizados`() = runTest {
-        coEvery { agroApi.sincronizarLote(any()) } returns listOf(muestraBase.toDto())
+        coEvery { agroApi.sincronizarLote(any()) } returns listOf(muestraBase.toDto().copy(id = 100L, localId = 1L))
+        val muestraPendiente = muestraBase.copy(sincronizado = false, pendienteEliminar = false)
+        coEvery { dao.obtenerAbsolutamenteTodos() } returns listOf(muestraPendiente)
 
         val resultado = repository.sincronizarPendientes()
 
         assertTrue(resultado)
         coVerify {
             agroApi.sincronizarLote(match { it.size == 1 })
+            dao.marcarSincronizado(1L, 100L)
         }
     }
 
     @Test
     fun `sincronizarPendientes lanza excepcion ante error de red`() = runTest {
         coEvery { agroApi.sincronizarLote(any()) } throws RuntimeException("Sin red")
+        val muestraPendiente = muestraBase.copy(sincronizado = false)
+        coEvery { dao.obtenerAbsolutamenteTodos() } returns listOf(muestraPendiente)
 
         val result = runCatching { repository.sincronizarPendientes() }
 
@@ -134,7 +139,7 @@ class AgronomicoRepositoryTest {
 
         coVerify {
             dao.actualizarObservaciones(1L, "Nueva nota foliar")
-            dao.eliminarPorId(1L)
+            dao.marcarParaEliminar(1L)
         }
     }
 
@@ -152,7 +157,7 @@ class AgronomicoRepositoryTest {
     @Test
     fun `obtenerPrediosCatalogo mapea correctamente y maneja errores`() = runTest {
         // Exito
-        val mockData = listOf(mapOf<String, Any>("id" to "p1", "nombre" to "P1", "ubicacion" to "U1", "cultivo" to "C1", "superficieHa" to 10.0))
+        val mockData = listOf(com.example.agrogestion.data.remote.PredioDto("p1", "P1", "U1", "C1", 10.0, 0.0, 0.0))
         coEvery { catalogoApi.obtenerPredios() } returns mockData
         val result = repository.obtenerPrediosCatalogo()
         assertTrue(result.isSuccess)

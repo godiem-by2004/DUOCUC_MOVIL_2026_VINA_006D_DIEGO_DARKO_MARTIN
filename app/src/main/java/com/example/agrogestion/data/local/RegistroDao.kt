@@ -15,10 +15,13 @@ import kotlinx.coroutines.flow.Flow
  */
 @Dao
 interface RegistroDao {
-    @Query("SELECT * FROM registros_terreno ORDER BY fechaMillis DESC, id DESC")
+    @Query("SELECT * FROM registros_terreno WHERE pendienteEliminar = 0 ORDER BY fechaMillis DESC, id DESC")
     fun obtenerTodos(): Flow<List<RegistroEntity>>
 
-    @Query("SELECT COUNT(*) FROM registros_terreno")
+    @Query("SELECT * FROM registros_terreno ORDER BY fechaMillis DESC, id DESC")
+    suspend fun obtenerAbsolutamenteTodos(): List<RegistroEntity>
+
+    @Query("SELECT COUNT(*) FROM registros_terreno WHERE pendienteEliminar = 0")
     suspend fun contarRegistros(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -31,8 +34,8 @@ interface RegistroDao {
     suspend fun marcarSincronizado(registroId: Long, remoteId: Long)
 
     @Query("DELETE FROM registros_terreno WHERE id = :registroId")
-    suspend fun eliminarPorId(registroId: Long)
+    suspend fun eliminarDefinitivoPorId(registroId: Long)
 
-    @Query("UPDATE registros_terreno SET sincronizado = 1 WHERE id IN (:ids)")
-    suspend fun marcarComoSincronizados(ids: List<Long>)
+    @Query("UPDATE registros_terreno SET pendienteEliminar = 1, sincronizado = 0 WHERE id = :registroId")
+    suspend fun marcarParaEliminar(registroId: Long)
 }
