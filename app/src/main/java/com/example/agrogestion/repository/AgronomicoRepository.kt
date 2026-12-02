@@ -56,20 +56,18 @@ class AgronomicoRepository(
     suspend fun refrescarDesdeServidor(): Boolean =
         runCatching {
             val remotos = api.obtenerRegistros()
-            val locales = dao.obtenerAbsolutamenteTodos() // Para B2/B3/B4
+            val locales = dao.obtenerAbsolutamenteTodos() 
             
             remotos.forEach { dto ->
-                // Fix B3: match either by remoteId or localId
                 val existente = locales.find { it.remoteId != null && it.remoteId == dto.id }
                     ?: locales.find { it.id == dto.localId }
-                
-                // Si el local existe pero está pendiente de eliminar, no lo restauramos
+
                 if (existente?.pendienteEliminar == true) return@forEach
                 
                 dao.insertar(
                     dto.toEntity().copy(
                         id = existente?.id ?: 0L,
-                        fotoUri = existente?.fotoUri, // Fix B2: retain photo
+                        fotoUri = existente?.fotoUri, 
                         remoteId = dto.id
                     )
                 )
@@ -149,22 +147,21 @@ class AgronomicoRepository(
             if (actual.remoteId != null) {
                 val dto = actual.copy(observacionesFoliares = limpio).toDto()
                 api.actualizarRegistro(actual.remoteId, dto)
-                dao.marcarSincronizado(id, actual.remoteId) // Fix B5
+                dao.marcarSincronizado(id, actual.remoteId)
             }
         }
     }
 
     suspend fun eliminarRegistro(id: Long) {
         val actual = dao.obtenerAbsolutamenteTodos().find { it.id == id }
-        dao.marcarParaEliminar(id) // Fix B4: mark local instead of immediate hard delete
+        dao.marcarParaEliminar(id) 
 
         if (actual?.remoteId != null) {
             runCatching { 
                 api.eliminarRegistro(actual.remoteId) 
-                dao.eliminarDefinitivoPorId(id) // Fix B4: definitively delete if remote succeeds
+                dao.eliminarDefinitivoPorId(id)
             }
         } else {
-            // If it never had a remote ID, it's just local, delete directly
             dao.eliminarDefinitivoPorId(id)
         }
     }
