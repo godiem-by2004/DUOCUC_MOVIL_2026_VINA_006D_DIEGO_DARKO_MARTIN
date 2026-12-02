@@ -14,10 +14,6 @@ import androidx.compose.ui.unit.sp
 import com.example.agrogestion.ui.theme.AgroMintContainer
 import com.example.agrogestion.ui.theme.AgroPrimary
 
-/**
- * Aviso animado del progreso de sincronización. Se usa bajo AgroTopBar en las 4 pantallas
- * para que el usuario vea la respuesta sin importar desde dónde pulsó sincronizar.
- */
 @Composable
 fun BannerSincronizacion(mensaje: String?) {
     AnimatedVisibility(visible = mensaje != null) {
