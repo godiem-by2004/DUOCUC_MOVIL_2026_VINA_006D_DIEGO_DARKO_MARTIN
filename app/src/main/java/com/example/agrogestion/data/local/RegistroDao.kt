@@ -6,13 +6,6 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
-/**
- * Operaciones CRUD sobre SQLite (IE 2.3.1):
- *  - Insertar  -> insertar()
- *  - Recuperar -> obtenerTodos()  (Flow: la UI se actualiza sola cuando cambia la tabla)
- *  - Actualizar-> actualizarObservaciones(), marcarTodosSincronizados()
- *  - Eliminar  -> eliminarPorId()
- */
 @Dao
 interface RegistroDao {
     @Query("SELECT * FROM registros_terreno WHERE pendienteEliminar = 0 ORDER BY fechaMillis DESC, id DESC")
