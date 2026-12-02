@@ -8,7 +8,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Pruebas de las reglas de validación (IE 2.1.1 / 2.2.1). Son JVM puras: no necesitan emulador. */
 class FormularioValidatorTest {
 
     @Test fun ph_valido_con_punto_y_con_coma() {
@@ -23,7 +22,6 @@ class FormularioValidatorTest {
     }
 
     @Test fun ph_rechaza_NaN_infinito_y_notacion_cientifica() {
-        // Antes "NaN" pasaba como válido y se guardaba NaN en la base de datos.
         listOf("NaN", "Infinity", "-Infinity", "1e1", "0x1p3", "6.8abc", "6..8", "abc").forEach {
             assertFalse("'$it' debería ser inválido", V.validarPh(it).esValido)
         }
