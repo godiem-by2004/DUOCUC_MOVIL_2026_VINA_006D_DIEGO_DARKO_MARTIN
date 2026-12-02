@@ -56,7 +56,6 @@ class AgroViewModel(
             repository.obtenerPrediosCatalogo().onSuccess { prediosRemotos ->
                 if (prediosRemotos.isNotEmpty()) {
                     _dashboardState.update { it.copy(prediosDisponibles = prediosRemotos) }
-                    // Update selection if necessary
                     val currentId = _dashboardState.value.predioSeleccionado.id
                     val encontrado = prediosRemotos.find { it.id == currentId } ?: prediosRemotos.first()
                     aplicarPredio(encontrado)
