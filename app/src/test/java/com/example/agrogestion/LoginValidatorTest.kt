@@ -6,7 +6,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Pruebas de las reglas del login (IE 2.1.1). JVM puras: no necesitan emulador. */
 class LoginValidatorTest {
 
     @Test fun correo_vacio_es_invalido() {
