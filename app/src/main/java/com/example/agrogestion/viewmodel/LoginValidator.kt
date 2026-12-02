@@ -1,10 +1,5 @@
 package com.example.agrogestion.viewmodel
 
-/**
- * Reglas de validación del formulario de login (IE 2.1.1 / IE 2.2.1).
- * Kotlin puro (sin Android): se prueba con tests JVM, igual que FormularioNutricionalValidator.
- * No se usa android.util.Patterns porque no existe en los tests unitarios.
- */
 object LoginValidator {
 
     const val CLAVE_MIN = 6
